@@ -7,8 +7,8 @@ const UA = {
 let old = { keywords: [], msn: [] };
 try { old = JSON.parse(fs.readFileSync("data.json", "utf8")); } catch {}
 
-const get = async (u) => {
-  const r = await fetch(u, { headers: UA });
+const get = async (u, h = {}) => {
+  const r = await fetch(u, { headers: { ...UA, ...h } });
   if (!r.ok) throw new Error(r.status + " " + u);
   return r.text();
 };
@@ -29,12 +29,20 @@ async function trends() {
   return [];
 }
 
+const WUA = { "User-Agent": "RewardsRunner/1.0 (https://github.com/gazmanyarijan1-maker/Runner)" };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const wget = async (u) => {
+  for (let i = 0; i < 3; i++) {
+    try { return await get(u, WUA); } catch (e) { if (i === 2) throw e; await sleep(3000); }
+  }
+};
+
 async function wiki() {
   for (let back = 1; back <= 4; back++) {
     const d = new Date(Date.now() - back * 864e5);
     const p = [d.getUTCFullYear(), String(d.getUTCMonth() + 1).padStart(2, "0"), String(d.getUTCDate()).padStart(2, "0")];
     try {
-      const j = JSON.parse(await get(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/id.wikipedia/all-access/${p.join("/")}`));
+      const j = JSON.parse(await wget(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/id.wikipedia/all-access/${p.join("/")}`));
       const t = j.items[0].articles
         .map((a) => a.article.replace(/_/g, " "))
         .filter((a) => !a.includes(":") && !/^(Halaman Utama|Main Page)/i.test(a));
@@ -67,12 +75,15 @@ async function msn(keys) {
       try {
         const x = await get(u);
         const links = [...x.matchAll(/<link>([\s\S]*?)<\/link>/g)].map((m) => {
-          const l = dec(m[1]);
+          let l = dec(m[1]);
           const q2 = l.match(/[?&]url=([^&]+)/);
-          return q2 ? decodeURIComponent(q2[1]) : l;
+          if (q2) l = decodeURIComponent(q2[1]);
+          const q3 = l.match(/[?&]u=a1([^&]+)/);
+          if (q3) { try { l = Buffer.from(q3[1], "base64url").toString(); } catch {} }
+          return l;
         });
         const ok = links.filter((l) => /^https?:\/\/(www\.)?msn\.com\/id-id\/.+\/ar-[A-Za-z0-9]+/.test(l));
-        console.log(`msn ${name} "${q.slice(0, 30)}": link=${links.length} cocok=${ok.length}` + (links[1] ? ` contoh=${links[1].slice(0, 90)}` : ""));
+        console.log(`msn ${name} "${q.slice(0, 30)}": link=${links.length} cocok=${ok.length}` + (links.length > 2 ? ` contoh=${links.slice(2, 5).map((l) => l.slice(0, 70)).join(" | ")}` : ""));
         out.push(...ok.map((l) => l.split("?")[0]));
       } catch (e) { console.log("msn gagal:", e.message); }
     }
@@ -83,7 +94,7 @@ async function msn(keys) {
 const t = await trends();
 const w = await wiki();
 let keywords = uniq([...t, ...w]);
-if (!keywords.length) keywords = old.keywords || [];
+if (keywords.length < 40) keywords = uniq([...keywords, ...(old.keywords || [])]);
 let m = await msn(keywords);
 if (!m.length) m = old.msn || [];
 
