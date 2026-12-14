@@ -44,26 +44,38 @@ async function wiki() {
   return [];
 }
 
+const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+
 async function msn(keys) {
+  const d = new Date(Date.now() + 7 * 36e5);
+  const tgl = `${d.getUTCDate()} ${BULAN[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
   const qs = [
-    "site:msn.com/id-id berita hari ini",
-    "site:msn.com/id-id ramalan zodiak",
-    "site:msn.com/id-id teknologi",
-    "site:msn.com/id-id olahraga",
-    "site:msn.com/id-id hiburan",
-    ...keys.slice(0, 8).map((k) => "site:msn.com/id-id " + k),
+    `ramalan zodiak hari ini ${tgl}`,
+    `berita terbaru hari ini ${tgl}`,
+    `olahraga ${tgl}`,
+    `teknologi ${tgl}`,
+    `hiburan selebriti ${tgl}`,
+    ...keys.slice(0, 10),
   ];
   const out = [];
   for (const q of qs) {
-    try {
-      const x = await get("https://www.bing.com/news/search?format=rss&mkt=id-ID&q=" + encodeURIComponent(q));
-      for (const m of x.matchAll(/<link>([\s\S]*?)<\/link>/g)) {
-        let u = dec(m[1]);
-        const q2 = u.match(/[?&]url=([^&]+)/);
-        if (q2) u = decodeURIComponent(q2[1]);
-        if (/^https?:\/\/(www\.)?msn\.com\/id-id\/.+\/ar-[A-Za-z0-9]+/.test(u)) out.push(u.split("?")[0]);
-      }
-    } catch (e) { console.log("msn gagal:", e.message); }
+    const sq = encodeURIComponent("site:msn.com/id-id " + q);
+    for (const [name, u] of [
+      ["news", `https://www.bing.com/news/search?format=rss&mkt=id-ID&q=${sq}`],
+      ["web", `https://www.bing.com/search?format=rss&cc=ID&setlang=id&count=50&q=${sq}`],
+    ]) {
+      try {
+        const x = await get(u);
+        const links = [...x.matchAll(/<link>([\s\S]*?)<\/link>/g)].map((m) => {
+          const l = dec(m[1]);
+          const q2 = l.match(/[?&]url=([^&]+)/);
+          return q2 ? decodeURIComponent(q2[1]) : l;
+        });
+        const ok = links.filter((l) => /^https?:\/\/(www\.)?msn\.com\/id-id\/.+\/ar-[A-Za-z0-9]+/.test(l));
+        console.log(`msn ${name} "${q.slice(0, 30)}": link=${links.length} cocok=${ok.length}` + (links[1] ? ` contoh=${links[1].slice(0, 90)}` : ""));
+        out.push(...ok.map((l) => l.split("?")[0]));
+      } catch (e) { console.log("msn gagal:", e.message); }
+    }
   }
   return uniq(out);
 }
