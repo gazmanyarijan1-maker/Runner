@@ -52,53 +52,54 @@ async function wiki() {
   return [];
 }
 
-const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const MUA = {
+  "User-Agent": "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+  "Accept-Language": "id-ID,id;q=0.9",
+  Accept: "text/html,application/xhtml+xml",
+};
+const MSNRE = /https?:\/\/(?:www\.)?msn\.com\/id-id\/[^"'<>\s\\&]+?\/ar-[A-Za-z0-9]+/g;
+
+async function bingTrending() {
+  try {
+    const x = await get("https://www.bing.com/AS/Suggestions?pt=page.home&mkt=id-ID&qry=&cp=0&csr=1&cvid=" + Date.now(), MUA);
+    const t = [...x.matchAll(/<span class="sa_tm_text">([\s\S]*?)<\/span>/g)].map((m) => dec(m[1]).replace(/<[^>]+>/g, ""));
+    console.log(`bingtrend: panjang=${x.length} item=${t.length}` + (t.length ? "" : ` awal=${x.slice(0, 120).replace(/\s+/g, " ")}`));
+    return t;
+  } catch (e) { console.log("bingtrend gagal:", e.message); return []; }
+}
 
 async function msn(keys) {
-  const d = new Date(Date.now() + 7 * 36e5);
-  const tgl = `${d.getUTCDate()} ${BULAN[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-  const qs = [
-    `ramalan zodiak hari ini ${tgl}`,
-    `berita terbaru hari ini ${tgl}`,
-    `olahraga ${tgl}`,
-    `teknologi ${tgl}`,
-    `hiburan selebriti ${tgl}`,
-    ...keys.slice(0, 10),
-  ];
   const out = [];
-  for (const q of qs) {
-    const sq = encodeURIComponent("site:msn.com/id-id " + q);
+  for (const k of keys.slice(0, 12)) {
+    const q = encodeURIComponent(k);
     for (const [name, u] of [
-      ["news", `https://www.bing.com/news/search?format=rss&mkt=id-ID&q=${sq}`],
-      ["web", `https://www.bing.com/search?format=rss&cc=ID&setlang=id&count=50&q=${sq}`],
+      ["web", `https://www.bing.com/search?q=${q}&setlang=id&cc=ID`],
+      ["news", `https://www.bing.com/news/search?q=${q}&setmkt=id-ID`],
     ]) {
       try {
-        const x = await get(u);
-        const links = [...x.matchAll(/<link>([\s\S]*?)<\/link>/g)].map((m) => {
-          let l = dec(m[1]);
-          const q2 = l.match(/[?&]url=([^&]+)/);
-          if (q2) l = decodeURIComponent(q2[1]);
-          const q3 = l.match(/[?&]u=a1([^&]+)/);
-          if (q3) { try { l = Buffer.from(q3[1], "base64url").toString(); } catch {} }
-          return l;
-        });
-        const ok = links.filter((l) => /^https?:\/\/(www\.)?msn\.com\/id-id\/.+\/ar-[A-Za-z0-9]+/.test(l));
-        console.log(`msn ${name} "${q.slice(0, 30)}": link=${links.length} cocok=${ok.length}` + (links.length > 2 ? ` contoh=${links.slice(2, 5).map((l) => l.slice(0, 70)).join(" | ")}` : ""));
-        out.push(...ok.map((l) => l.split("?")[0]));
+        let h = await get(u, MUA);
+        const n = h.length;
+        h = dec(h);
+        try { h = decodeURIComponent(h.replace(/%(?![0-9a-fA-F]{2})/g, "%25")); } catch {}
+        const ok = [...h.matchAll(MSNRE)].map((m) => m[0].split("?")[0]);
+        console.log(`msn ${name} "${k.slice(0, 28)}": byte=${n} cocok=${uniq(ok).length}` + (ok[0] ? ` contoh=${ok[0].slice(0, 80)}` : ""));
+        out.push(...ok);
       } catch (e) { console.log("msn gagal:", e.message); }
+      await sleep(800);
     }
   }
   return uniq(out);
 }
 
+const bt = await bingTrending();
 const t = await trends();
 const w = await wiki();
-let keywords = uniq([...t, ...w]);
+let keywords = uniq([...bt, ...t, ...w]);
 if (keywords.length < 40) keywords = uniq([...keywords, ...(old.keywords || [])]);
 let m = await msn(keywords);
 if (!m.length) m = old.msn || [];
 
-console.log(`trends=${t.length} wiki=${w.length} keywords=${keywords.length} msn=${m.length}`);
+console.log(`bingtrend=${bt.length} trends=${t.length} wiki=${w.length} keywords=${keywords.length} msn=${m.length}`);
 if (!keywords.length && !m.length) {
   console.error("Semua sumber gagal");
   process.exit(1);
