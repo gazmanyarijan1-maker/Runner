@@ -73,7 +73,7 @@ var FB=["https://www.msn.com/id-id/berita/other/ramalan-zodiak-leo-hari-ini-10-d
 var F=["msnN","msnMin","msnMax","msnLinks","bingN","bingMin","bingMax"];
 var DATA={keywords:[],msn:[],updated:""};
 var D={msnN:10,msnMin:15,msnMax:35,msnLinks:"",bingN:20,bingMin:15,bingMax:35};
-var S={run:false,win:null,tasks:[],i:0,next:0,done:{msn:0,bing:0},tot:{msn:0,bing:0},w:null,iv:null,lock:null};
+var S={run:false,win:null,tasks:[],i:0,next:0,done:{msn:0,bing:0},tot:{msn:0,bing:0},w:null,iv:null,lock:null,au:null};
 
 function load(){var s={};try{s=JSON.parse(localStorage.getItem("rr")||"{}")}catch(e){}
 F.forEach(function(k){$(k).value=(s[k]!==undefined?s[k]:D[k])})}
@@ -113,10 +113,17 @@ status("Berjalan: aksi "+S.i+" dari "+S.tasks.length+" ("+(t.k==="bing"?"Bing":"
 
 function timer(){
 try{var b=new Blob(["setInterval(function(){postMessage(1)},500)"],{type:"text/javascript"});
-S.w=new Worker(URL.createObjectURL(b));S.w.onmessage=tick;return}catch(e){}
+S.w=new Worker(URL.createObjectURL(b));S.w.onmessage=tick}catch(e){}
 S.iv=setInterval(tick,500)}
 function untimer(){if(S.w){S.w.terminate();S.w=null}if(S.iv){clearInterval(S.iv);S.iv=null}}
 function wake(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){S.lock=l}).catch(function(){})}catch(e){}}
+function keep(){try{
+var n=8000,b=new ArrayBuffer(44+n),v=new DataView(b),i;
+function ws(o,t){for(var j=0;j<t.length;j++)v.setUint8(o+j,t.charCodeAt(j))}
+ws(0,"RIFF");v.setUint32(4,36+n,true);ws(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);ws(36,"data");v.setUint32(40,n,true);
+for(i=0;i<n;i++)v.setUint8(44+i,128);
+var a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.loop=true;a.volume=0.01;a.play().catch(function(){});S.au=a}catch(e){}}
+function unkeep(){try{if(S.au){S.au.pause();S.au=null}}catch(e){}}
 function unwake(){try{if(S.lock){S.lock.release();S.lock=null}}catch(e){}}
 
 function start(){
@@ -129,10 +136,10 @@ S.i=0;S.next=0;S.run=true;
 S.done={msn:0,bing:0};
 S.tot={msn:S.tasks.filter(function(x){return x.k==="msn"}).length,bing:S.tasks.filter(function(x){return x.k==="bing"}).length};
 paint();$("go").textContent="Berjalan...";
-wake();timer();tick()}
+wake();keep();timer();tick()}
 
 function stop(msg,err){
-S.run=false;untimer();unwake();
+S.run=false;untimer();unwake();unkeep();
 try{if(S.win&&!S.win.closed)S.win.close()}catch(e){}
 S.win=null;$("go").textContent="Start";status(msg,err)}
 function finish(){stop("Semua misi selesai.")}
@@ -141,7 +148,7 @@ function reset(){stop("Direset.");S.done={msn:0,bing:0};S.tot={msn:0,bing:0};pai
 $("go").addEventListener("click",start);
 $("reset").addEventListener("click",reset);
 F.forEach(function(k){$(k).addEventListener("input",function(){save();est()})});
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&S.run)wake()});
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&S.run){wake();tick()}});
 load();est();paint();
 try{fetch("data.json?t="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d){DATA.keywords=d.keywords||[];DATA.msn=d.msn||[];DATA.updated=d.updated||"";$("dinfo").textContent="Data otomatis: "+DATA.keywords.length+" keyword, "+DATA.msn.length+" artikel MSN (diperbarui "+DATA.updated+")"}}).catch(function(){})}catch(e){}
 })();
