@@ -69,26 +69,30 @@ async function bingTrending() {
 }
 
 async function msn(keys) {
-  const out = [];
-  for (const k of keys.slice(0, 12)) {
+  const extra = ["ramalan zodiak hari ini", "harga emas hari ini", "jadwal pertandingan hari ini", "berita terbaru hari ini", "gosip artis hari ini", "berita teknologi terbaru", "tips kesehatan"];
+  const qs = [...extra, ...keys.slice(0, 24)];
+  const found = new Set();
+  for (const k of qs) {
+    if (found.size >= 30) break;
     const q = encodeURIComponent(k);
+    const q2 = encodeURIComponent(k + " msn");
     for (const [name, u] of [
-      ["web", `https://www.bing.com/search?q=${q}&setlang=id&cc=ID`],
       ["news", `https://www.bing.com/news/search?q=${q}&setmkt=id-ID`],
+      ["news+msn", `https://www.bing.com/news/search?q=${q2}&setmkt=id-ID`],
+      ["web+msn", `https://www.bing.com/search?q=${q2}&setlang=id&cc=ID`],
     ]) {
       try {
         let h = await get(u, MUA);
-        const n = h.length;
         h = dec(h);
         try { h = decodeURIComponent(h.replace(/%(?![0-9a-fA-F]{2})/g, "%25")); } catch {}
-        const ok = [...h.matchAll(MSNRE)].map((m) => m[0].split("?")[0]);
-        console.log(`msn ${name} "${k.slice(0, 28)}": byte=${n} cocok=${uniq(ok).length}` + (ok[0] ? ` contoh=${ok[0].slice(0, 80)}` : ""));
-        out.push(...ok);
+        const ok = uniq([...h.matchAll(MSNRE)].map((m) => m[0].split("?")[0]));
+        ok.forEach((l) => found.add(l));
+        console.log(`msn ${name} "${k.slice(0, 26)}": cocok=${ok.length} total=${found.size}`);
       } catch (e) { console.log("msn gagal:", e.message); }
-      await sleep(800);
+      await sleep(700);
     }
   }
-  return uniq(out);
+  return [...found];
 }
 
 const bt = await bingTrending();
