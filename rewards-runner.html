@@ -6,68 +6,70 @@
 <meta name="claude:search" content="Panel kontrol sederhana untuk HP. Membuka pencarian Bing dan halaman berita MSN satu per satu dengan jeda acak di tab terpisah, dengan target dan jeda yang bisa diatur, tombol Start dan Reset, dan hitungan progres. Mirip panel otomasi Bing dan MSN berwarna gelap.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#0d1117;--card:#151b25;--line:#263041;--tx:#e6edf6;--mute:#8b98ab;--acc:#7cc4f0;--accfg:#06202f;--ok:#5fd38d;--bad:#ff8a80;
+:root{--bg:#0b0f16;--card:#131a24;--line:#243042;--tx:#e6edf6;--mute:#8b98ab;--acc:#7cc4f0;--accfg:#06202f;--ok:#5fd38d;--bad:#ff8a80;color-scheme:dark;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f6fa;--card:#fff;--line:#d5dde8;--tx:#16202e;--mute:#5d6b7e;--acc:#1b78b5;--accfg:#fff;--ok:#1e8a4c;--bad:#c0392b}}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
-main{max-width:480px;margin:0 auto;display:grid;gap:14px}
-h1{font-size:20px;margin:4px 0 0}
-p.sub{margin:0;color:var(--mute);font-size:13px}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
-h2{font-size:15px;margin:0;display:flex;justify-content:space-between;align-items:center}
-label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
-input,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:16px}
-textarea{min-height:84px;resize:vertical;font-size:13px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px;text-align:center;font-size:13px;color:var(--mute)}
-.stat b{color:var(--ok)}
-.btns{display:grid;grid-template-columns:2fr 1fr;gap:10px}
-button{font:inherit;font-weight:600;border-radius:12px;padding:13px;border:1px solid var(--line);background:var(--card);color:var(--tx)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px}
+main{max-width:480px;margin:0 auto;display:grid;gap:8px}
+h1{font-size:17px;margin:0}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+section{display:grid;gap:8px}
+.btns{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+button{font:inherit;font-weight:600;border-radius:10px;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--tx)}
 button.go{background:var(--acc);color:var(--accfg);border-color:transparent}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#status{font-size:13px;color:var(--mute);min-height:20px}
+.eng{display:grid;grid-template-columns:42px repeat(3,1fr);gap:6px;align-items:end}
+.eng b{padding-bottom:9px;font-size:13px}
+label{display:grid;gap:2px;font-size:11px;color:var(--mute)}
+input,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:16px}
+textarea{min-height:64px;font-size:13px;resize:vertical}
+.stat{font-size:12px;color:var(--mute);padding-left:2px}
+.stat b{color:var(--ok)}
+summary{font-size:13px;color:var(--mute)}
+details>*:not(summary){margin-top:8px}
+pre.tip{max-height:9em;overflow:auto}
+#status{font-size:13px;color:var(--mute);min-height:18px}
 #status.err{color:var(--bad)}
 .tip{font-size:12px;color:var(--mute);margin:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
 <h1>Rewards Runner</h1>
-<p class="sub">Buka halaman ini di Brave, login Microsoft dulu, lalu tekan Start.</p>
-
-<section>
-<h2>Mesin MSN</h2>
-<div class="row">
-<label>Target kunjungan<input id="msnN" type="number" min="0" max="10" inputmode="numeric"></label>
-<label>Jeda min / max (detik)<span style="display:flex;gap:6px"><input id="msnMin" type="number" min="3" inputmode="numeric"><input id="msnMax" type="number" min="3" inputmode="numeric"></span></label>
-</div>
-<label>Link artikel MSN manual (kosong = otomatis dari data.json)<textarea id="msnLinks" placeholder="https://www.msn.com/id-id/berita/..."></textarea></label>
-<div class="stat" id="msnStat">Menunggu start</div>
-</section>
-
-<section>
-<h2>Mesin Bing</h2>
-<div class="row">
-<label>Target pencarian<input id="bingN" type="number" min="0" max="20" inputmode="numeric"></label>
-<label>Jeda min / max (detik)<span style="display:flex;gap:6px"><input id="bingMin" type="number" min="3" inputmode="numeric"><input id="bingMax" type="number" min="3" inputmode="numeric"></span></label>
-</div>
-<label>Keyword manual (satu per baris, kosong = otomatis)<textarea id="kwMan" placeholder="judul trending dari app Bing"></textarea></label>
-<div class="stat" id="bingStat">Menunggu start</div>
-</section>
 
 <section>
 <div class="btns"><button class="go" id="go">Start</button><button id="reset">Reset</button></div>
 <div id="status" aria-live="polite"></div>
-<div id="done" style="display:none;background:var(--ok);color:var(--bg);border-radius:12px;padding:14px;text-align:center;font-weight:700;font-size:20px">SELESAI</div>
-<pre id="log" class="tip" style="white-space:pre-wrap;margin:0"></pre>
-<details><summary class="tip">Daftar link yang dibuka</summary><pre id="vis" class="tip" style="white-space:pre-wrap;word-break:break-all"></pre></details>
-<p class="tip" id="est"></p>
-<p class="tip">Riwayat terbaca di perangkat ini: <span id="hc"></span> <button id="rh" type="button" style="padding:6px 10px;font-size:12px;margin-left:6px">Hapus riwayat</button></p>
-<p class="tip" id="dinfo">Data otomatis belum dimuat, memakai daftar bawaan.</p>
-<p class="tip">Izinkan pop-up untuk halaman ini jika diminta. Layar harus tetap menyala dan Brave tetap di depan sampai selesai.</p>
+<div id="done" style="display:none;background:var(--ok);color:var(--bg);border-radius:10px;padding:10px;text-align:center;font-weight:700;font-size:18px">SELESAI</div>
 </section>
+
+<section>
+<div class="eng"><b>MSN</b>
+<label>Target<input id="msnN" type="number" min="0" max="10" inputmode="numeric"></label>
+<label>Min (dtk)<input id="msnMin" type="number" min="3" inputmode="numeric"></label>
+<label>Max (dtk)<input id="msnMax" type="number" min="3" inputmode="numeric"></label></div>
+<div class="stat" id="msnStat">Menunggu start</div>
+<div class="eng"><b>Bing</b>
+<label>Target<input id="bingN" type="number" min="0" max="20" inputmode="numeric"></label>
+<label>Min (dtk)<input id="bingMin" type="number" min="3" inputmode="numeric"></label>
+<label>Max (dtk)<input id="bingMax" type="number" min="3" inputmode="numeric"></label></div>
+<div class="stat" id="bingStat">Menunggu start</div>
+<p class="tip" id="est"></p>
+<p class="tip" id="dinfo">Data otomatis belum dimuat, memakai daftar bawaan.</p>
+</section>
+
+<details><summary>Opsi lanjutan</summary>
+<label>Link artikel MSN manual (kosong = otomatis)<textarea id="msnLinks" placeholder="https://www.msn.com/id-id/berita/..."></textarea></label>
+<label>Keyword manual (satu per baris, kosong = otomatis)<textarea id="kwMan" placeholder="judul trending dari app Bing"></textarea></label>
+<p class="tip">Riwayat terbaca di perangkat ini: <span id="hc"></span> <button id="rh" type="button" style="padding:6px 10px;font-size:12px;margin-left:6px">Hapus riwayat</button></p>
+<p class="tip">Izinkan pop-up untuk halaman ini jika diminta. Layar harus tetap menyala dan Brave tetap di depan sampai selesai.</p>
+</details>
+
+<details><summary>Catatan dan daftar link</summary>
+<pre id="log" class="tip" style="white-space:pre-wrap;margin:0"></pre>
+<pre id="vis" class="tip" style="white-space:pre-wrap;word-break:break-all;margin:0"></pre>
+</details>
 </main>
 
 <script>
@@ -175,7 +177,7 @@ F.forEach(function(k){$(k).addEventListener("input",function(){save();est()})});
 document.addEventListener("visibilitychange",function(){if(S.run)lg(document.hidden?"runner di belakang":"runner terlihat");if(!document.hidden&&S.run){wake();tick()}});
 load();est();paint();hc();$("vis").textContent=V.join("\n");
 if(location.hash==="#auto")setTimeout(function(){lg("mode otomatis");start()},2500);
-try{fetch("data.json?t="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d){DATA.keywords=d.keywords||[];DATA.msn=d.msn||[];DATA.updated=d.updated||"";$("dinfo").textContent="Data otomatis: "+DATA.keywords.length+" keyword, "+DATA.msn.length+" artikel MSN (diperbarui "+DATA.updated+")"}}).catch(function(){})}catch(e){}
+try{fetch("data.json?t="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d){DATA.keywords=d.keywords||[];var am=d.msn||[],fm=am.filter(function(u){return u.indexOf("ocid=")>0});DATA.msn=fm.length?fm:am;DATA.updated=d.updated||"";$("dinfo").textContent="Data otomatis: "+DATA.keywords.length+" keyword, "+DATA.msn.length+" artikel MSN (diperbarui "+DATA.updated+")"}}).catch(function(){})}catch(e){}
 })();
 </script>
 </body>

@@ -93,7 +93,7 @@ async function msn(keys) {
   const qs = [...extra, ...keys.slice(0, 24)];
   const found = new Map();
   for (const k of qs) {
-    if (found.size >= 30) break;
+    if ([...found.values()].filter((l) => l.includes("ocid=")).length >= 30) break;
     const q = encodeURIComponent(k);
     const q2 = encodeURIComponent(k + " msn");
     for (const [name, u] of [
@@ -112,7 +112,7 @@ async function msn(keys) {
       await sleep(700);
     }
   }
-  return [...found.values()];
+  return [...found.values()].filter((l) => l.includes("ocid="));
 }
 
 const bt = await bingTrending();
