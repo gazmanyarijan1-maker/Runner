@@ -46,7 +46,7 @@ async function wiki() {
       const t = j.items[0].articles
         .map((a) => a.article.replace(/_/g, " "))
         .filter((a) => !a.includes(":") && !/^(Halaman Utama|Main Page)/i.test(a));
-      if (t.length) return t.slice(0, 60);
+      if (t.length) return t.slice(0, 20);
     } catch (e) { console.log("wiki gagal:", e.message); }
   }
   return [];
@@ -60,12 +60,13 @@ const MUA = {
 const MSNRE = /https?:\/\/(?:www\.)?msn\.com\/id-id\/[^"'<>\s\\&]+?\/ar-[A-Za-z0-9]+(?:\?[^"'<>\s\\]*)?/g;
 
 const BAD = /bing|microsoft|cookie|privasi|masuk|login|iklan/i;
+const EN = /\b(the|and|to|of|in|for|amid|with|is|are|killed|confirms|your|will|show)\b/i;
 function titles(h) {
   const out = [];
   for (const re of [/class="title"[^>]*>([^<]{15,170})</g, /<h2[^>]*>\s*(?:<a[^>]*>)?\s*([^<]{15,170})</g, /\btitle="([^"]{20,170})"/g, /aria-label="([^"]{20,170})"/g]) {
     for (const m of h.matchAll(re)) out.push(dec(m[1]).replace(/\s+/g, " ").trim());
   }
-  return uniq(out).filter((t) => t.split(" ").length >= 4 && !BAD.test(t));
+  return uniq(out).filter((t) => t.split(" ").length >= 4 && !BAD.test(t) && !EN.test(t) && !t.includes(" | ") && !/search suggestions|enter your search/i.test(t));
 }
 
 async function bingTrending() {
@@ -118,7 +119,7 @@ const bt = await bingTrending();
 const t = await trends();
 const w = await wiki();
 let keywords = uniq([...t, ...bt, ...w]);
-if (keywords.length < 40) keywords = uniq([...keywords, ...(old.keywords || [])]);
+if (keywords.length < 15) keywords = uniq([...keywords, ...(old.keywords || [])]);
 let m = await msn(keywords);
 if (!m.length) m = old.msn || [];
 
