@@ -53,13 +53,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <label>Target pencarian<input id="bingN" type="number" min="0" max="20" inputmode="numeric"></label>
 <label>Jeda min / max (detik)<span style="display:flex;gap:6px"><input id="bingMin" type="number" min="3" inputmode="numeric"><input id="bingMax" type="number" min="3" inputmode="numeric"></span></label>
 </div>
+<label>Keyword manual (satu per baris, kosong = otomatis)<textarea id="kwMan" placeholder="judul trending dari app Bing"></textarea></label>
 <div class="stat" id="bingStat">Menunggu start</div>
 </section>
 
 <section>
 <div class="btns"><button class="go" id="go">Start</button><button id="reset">Reset</button></div>
 <div id="status" aria-live="polite"></div>
+<div id="done" style="display:none;background:var(--ok);color:var(--bg);border-radius:12px;padding:14px;text-align:center;font-weight:700;font-size:20px">SELESAI</div>
 <pre id="log" class="tip" style="white-space:pre-wrap;margin:0"></pre>
+<details><summary class="tip">Daftar link yang dibuka</summary><pre id="vis" class="tip" style="white-space:pre-wrap;word-break:break-all"></pre></details>
 <p class="tip" id="est"></p>
 <p class="tip">Riwayat terbaca di perangkat ini: <span id="hc"></span> <button id="rh" type="button" style="padding:6px 10px;font-size:12px;margin-left:6px">Hapus riwayat</button></p>
 <p class="tip" id="dinfo">Data otomatis belum dimuat, memakai daftar bawaan.</p>
@@ -72,10 +75,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 var $=function(i){return document.getElementById(i)};
 var Q=["resep nasi goreng kampung","cara merawat tanaman monstera","jadwal kereta api jakarta bandung","harga emas hari ini","tips hemat listrik di rumah","cara membuat kopi susu gula aren","rekomendasi film indonesia terbaru","cara mengatasi hp lemot","manfaat jalan kaki setiap pagi","cuaca besok di bandung","cara belajar bahasa inggris cepat","resep soto ayam lamongan","tips menabung untuk pemula","cara membersihkan sepatu putih","rekomendasi buku self improvement","cara mengatur keuangan bulanan","jadwal sholat hari ini","harga tiket pesawat jakarta bali","cara membuat kue bolu kukus","tips wawancara kerja","apa itu kecerdasan buatan","cara menghemat baterai hp android","tempat wisata di yogyakarta","cara menanam cabai di pot","resep ayam geprek sederhana","olahraga ringan di rumah","cara mengedit foto di hp","rekomendasi laptop murah","cara membuat cv menarik","tips tidur nyenyak","resep es teh tarik","cara menghitung cicilan motor","kapan musim hujan berakhir","manfaat minum air putih","cara membuat roti tawar","rekomendasi drama korea","cara mengurus ktp hilang","tips fotografi dengan hp","jadwal liga inggris malam ini","cara mencuci jaket parka","resep mie goreng jawa","cara membuat kopi tubruk","tips belajar coding untuk pemula","harga bensin hari ini","cara memilih kamera mirrorless","wisata alam dekat jakarta","cara membuat sambal terasi","apa itu cloud computing","tips mengatur waktu belajar","cara membuat teh tarik","rekomendasi podcast indonesia","cara menghilangkan noda minyak di baju","resep bakso kuah bening","tips merawat kulit wajah","cara install aplikasi di android","jadwal bioskop hari ini","cara membuat dalgona coffee","manfaat tidur siang","cara membuat poster di hp","berita teknologi terbaru"];
 var FB=["https://www.msn.com/id-id/berita/other/ramalan-zodiak-leo-hari-ini-10-desember-2026-evaluasi-hubungan-karier-makin-menjanjikan/ar-AA2jdnxD","https://www.msn.com/id-id/berita/other/ramalan-12-zodiak-hari-ini-jumat-11-desember-2026-aries-penuh-ide-scorpio-paling-beruntung/ar-AA2jj4XF","https://www.msn.com/id-id/berita/other/12-ramalan-zodiak-hari-ini-selasa-8-desember-2026-nasib-rezeki-dan-peluang/ar-AA2j3A7d","https://www.msn.com/id-id/berita/other/12-ramalan-zodiak-hari-ini-rabu-9-desember-2026-nasib-rezeki-dan-peluang/ar-AA2j9DsL","https://www.msn.com/id-id/berita/other/ramalan-keuangan-6-zodiak-hari-ini-8-desember-2026-taurus-dan-gemini-mendadak-tajir-aries-bokek/ar-AA2j3VXs","https://www.msn.com/id-id/berita/other/ramalan-zodiak-aquarius-untuk-besok-rabu-9-desember-2026-cinta-karier-kesehatan-dan-keuangan/ar-AA2j4RqQ","https://www.msn.com/id-id/berita/other/ramalan-zodiak-hari-ini-7-desember-2026-aquarius-coba-me-time-pisces-stop-pura-pura-baik-baik-saja/ar-AA2iZCaM","https://www.msn.com/id-id/berita/other/ramalan-12-zodiak-hari-ini-jumat-4-desember-2026-nasib-rezeki-dan-peluang/ar-AA2iPbX7","https://www.msn.com/id-id/berita/other/ramalan-zodiak-capricorn-besok-rabu-9-desember-2026-godaan-asmara-rencana-pribadi/ar-AA2j5fBr"];
-var F=["msnN","msnMin","msnMax","msnLinks","bingN","bingMin","bingMax"];
+var F=["msnN","msnMin","msnMax","msnLinks","bingN","bingMin","bingMax","kwMan"];
 var DATA={keywords:[],msn:[],updated:""};
 var H={msn:[],bing:[]};
-var D={msnN:10,msnMin:15,msnMax:35,msnLinks:"",bingN:20,bingMin:15,bingMax:35};
+var V=[];try{V=JSON.parse(localStorage.getItem("rr_v")||"[]")}catch(e){}
+var D={msnN:10,msnMin:15,msnMax:35,msnLinks:"",bingN:20,bingMin:15,bingMax:35,kwMan:""};
 var S={run:false,win:null,tasks:[],i:0,next:0,done:{msn:0,bing:0},tot:{msn:0,bing:0},w:null,iv:null,lock:null,au:null,ac:null,lk:null,lkr:null,last:0,gap:0};
 
 function load(){var s={};try{s=JSON.parse(localStorage.getItem("rr")||"{}")}catch(e){}
@@ -99,7 +103,7 @@ $("est").textContent="Perkiraan total sekitar "+Math.round(a/60)+" menit untuk "
 function build(){
 var m=num("msnN"),b=num("bingN");
 var links=$("msnLinks").value.split(/\n/).map(function(x){return x.trim()}).filter(function(x){return /^https?:\/\//.test(x)});
-var src=links.length?links:(DATA.msn.length?DATA.msn:FB),pool=DATA.keywords.length>=b?DATA.keywords:DATA.keywords.concat(Q),qs=pick(pool,b,H.bing),t=[],i;
+var src=links.length?links:(DATA.msn.length?DATA.msn:FB),pool=DATA.keywords.length>=b?DATA.keywords:DATA.keywords.concat(Q),man=$("kwMan").value.split(/\n/).map(function(x){return x.trim()}).filter(Boolean),qm=pick(man,Math.min(man.length,b),H.bing),qr=pick(pool.filter(function(x){return man.indexOf(x)<0}),b-qm.length,H.bing),qs=qm.concat(qr),t=[],i;
 for(i=0;i<b;i++)t.push({k:"bing",q:qs[i%qs.length],u:"https://www.bing.com/search?q="+encodeURIComponent(qs[i%qs.length])+"&form=QBLH",d:[num("bingMin"),num("bingMax")]});
 var ms=pick(src,m,H.msn);
 for(i=0;i<m;i++)t.push({k:"msn",u:ms[i%ms.length],d:[num("msnMin"),num("msnMax")]});
@@ -111,6 +115,8 @@ var old=pool.filter(function(x){return used.indexOf(x)>=0}).sort(function(a,b){r
 var all=fresh.concat(old),r=[],i;
 for(i=0;i<n&&all.length;i++)r.push(all[i%all.length]);
 return r}
+function vis(t){var d=new Date();V.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+" "+t.k+" "+(t.k==="bing"?t.q:t.u));if(V.length>60)V.shift();try{localStorage.setItem("rr_v",JSON.stringify(V))}catch(e){}$("vis").textContent=V.join("\n")}
+function done(){document.title="SELESAI ✔ Rewards Runner";$("done").style.display="block";try{if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}try{if(window.Notification&&Notification.permission==="granted")new Notification("SELESAI",{body:"Semua misi selesai"})}catch(e){}}
 function hc(){$("hc").textContent=H.msn.length+" MSN, "+H.bing.length+" Bing"}
 function mark(k,v){var a=H[k],j=a.indexOf(v);if(j>=0)a.splice(j,1);a.push(v);if(a.length>300)a.shift();try{localStorage.setItem("rr_h",JSON.stringify(H))}catch(e){}hc()}
 function tick(){
@@ -121,9 +127,9 @@ if(S.i>0){var p=S.tasks[S.i-1];S.done[p.k]++;paint();lg("tutup aksi "+S.i);try{i
 if(S.i>=S.tasks.length)return finish();
 var t=S.tasks[S.i],w=null;
 try{w=window.open(t.u,"_blank")}catch(e){}
-lg("buka aksi "+(S.i+1)+" "+t.k+(w?" ok":" DIBLOKIR"));
+lg("buka aksi "+(S.i+1)+" "+t.k+(w?" ok":" DIBLOKIR")+" "+(t.k==="bing"?t.q:t.u.split("?")[0].split("/").slice(-2).join("/")).slice(0,45));
 if(!w)return stop("Pop-up diblokir. Izinkan pop-up untuk situs ini di pengaturan Brave, lalu tekan Start lagi.",true);
-S.win=w;mark(t.k,t.k==="bing"?t.q:t.u);
+S.win=w;mark(t.k,t.k==="bing"?t.q:t.u);vis(t);
 S.i++;
 S.next=Date.now()+rnd(t.d[0],t.d[1])*1000;
 status("Berjalan: aksi "+S.i+" dari "+S.tasks.length+" ("+(t.k==="bing"?"Bing":"MSN")+")"+(S.gap?" | halaman sempat tertahan "+S.gap+" dtk":""))}
@@ -148,7 +154,7 @@ save();
 S.tasks=build();
 if(!S.tasks.length)return status("Isi target lebih dari 0.",true);
 S.win=null;
-S.i=0;S.next=0;S.run=true;S.gap=0;S.last=0;S.t0=Date.now();lg("mulai");
+S.i=0;S.next=0;S.run=true;S.gap=0;S.last=0;$("done").style.display="none";document.title="Rewards Runner";S.t0=Date.now();lg("mulai");
 S.done={msn:0,bing:0};
 S.tot={msn:S.tasks.filter(function(x){return x.k==="msn"}).length,bing:S.tasks.filter(function(x){return x.k==="bing"}).length};
 paint();$("go").textContent="Berjalan...";
@@ -159,7 +165,7 @@ lg("stop: "+msg);
 S.run=false;untimer();unwake();unkeep();
 try{if(S.win&&!S.win.closed)S.win.close()}catch(e){}
 S.win=null;$("go").textContent="Start";status(msg,err)}
-function finish(){stop("Semua misi selesai.")}
+function finish(){stop("Semua misi selesai.");done()}
 function reset(){stop("Direset.");S.done={msn:0,bing:0};S.tot={msn:0,bing:0};paint()}
 
 $("go").addEventListener("click",start);
@@ -167,7 +173,8 @@ $("reset").addEventListener("click",reset);
 $("rh").addEventListener("click",function(){H={msn:[],bing:[]};try{localStorage.setItem("rr_h",JSON.stringify(H))}catch(e){}hc()});
 F.forEach(function(k){$(k).addEventListener("input",function(){save();est()})});
 document.addEventListener("visibilitychange",function(){if(S.run)lg(document.hidden?"runner di belakang":"runner terlihat");if(!document.hidden&&S.run){wake();tick()}});
-load();est();paint();hc();
+load();est();paint();hc();$("vis").textContent=V.join("\n");
+if(location.hash==="#auto")setTimeout(function(){lg("mode otomatis");start()},2500);
 try{fetch("data.json?t="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d){DATA.keywords=d.keywords||[];DATA.msn=d.msn||[];DATA.updated=d.updated||"";$("dinfo").textContent="Data otomatis: "+DATA.keywords.length+" keyword, "+DATA.msn.length+" artikel MSN (diperbarui "+DATA.updated+")"}}).catch(function(){})}catch(e){}
 })();
 </script>
