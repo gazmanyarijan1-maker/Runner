@@ -120,7 +120,7 @@ return r}
 function vis(t){var d=new Date();V.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+" "+t.k+" "+(t.k==="bing"?t.q:t.u));if(V.length>60)V.shift();try{localStorage.setItem("rr_v",JSON.stringify(V))}catch(e){}$("vis").textContent=V.join("\n")}
 function done(){document.title="SELESAI ✔ Rewards Runner";$("done").style.display="block";try{if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}try{if(window.Notification&&Notification.permission==="granted")new Notification("SELESAI",{body:"Semua misi selesai"})}catch(e){}}
 function hc(){$("hc").textContent=H.msn.length+" MSN, "+H.bing.length+" Bing"}
-function mark(k,v){var a=H[k],j=a.indexOf(v);if(j>=0)a.splice(j,1);a.push(v);if(a.length>300)a.shift();try{localStorage.setItem("rr_h",JSON.stringify(H))}catch(e){}hc()}
+function mark(k,v){var a=H[k],j=a.indexOf(v);if(j>=0)a.splice(j,1);a.push(v);var cap=k==="bing"?60:300;while(a.length>cap)a.shift();try{localStorage.setItem("rr_h",JSON.stringify(H))}catch(e){}hc()}
 function tick(){
 var nw=Date.now();
 if(S.run){if(S.last&&nw-S.last>4000){S.gap=Math.max(S.gap,Math.round((nw-S.last)/1000));lg("tertahan "+Math.round((nw-S.last)/1000)+"s")}S.last=nw}
@@ -156,7 +156,7 @@ save();
 S.tasks=build();
 if(!S.tasks.length)return status("Isi target lebih dari 0.",true);
 S.win=null;
-S.i=0;S.next=0;S.run=true;S.gap=0;S.last=0;$("done").style.display="none";document.title="Rewards Runner";S.t0=Date.now();lg("mulai");
+S.i=0;S.next=0;S.run=true;S.gap=0;S.last=0;$("done").style.display="none";document.title="Rewards Runner";S.t0=Date.now();lg("mulai");lg("riwayat: "+H.msn.length+" MSN, "+H.bing.length+" Bing");
 S.done={msn:0,bing:0};
 S.tot={msn:S.tasks.filter(function(x){return x.k==="msn"}).length,bing:S.tasks.filter(function(x){return x.k==="bing"}).length};
 paint();$("go").textContent="Berjalan...";

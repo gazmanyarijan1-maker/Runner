@@ -46,7 +46,7 @@ async function wiki() {
       const t = j.items[0].articles
         .map((a) => a.article.replace(/_/g, " "))
         .filter((a) => !a.includes(":") && !/^(Halaman Utama|Main Page)/i.test(a));
-      if (t.length) return t.slice(0, 20);
+      if (t.length) return t.slice(0, 100);
     } catch (e) { console.log("wiki gagal:", e.message); }
   }
   return [];
@@ -59,7 +59,7 @@ const MUA = {
 };
 const MSNRE = /https?:\/\/(?:www\.)?msn\.com\/id-id\/[^"'<>\s\\&]+?\/ar-[A-Za-z0-9]+(?:\?[^"'<>\s\\]*)?/g;
 
-const BAD = /bing|microsoft|cookie|privasi|masuk|login|iklan/i;
+const BAD = /bing|microsoft|cookie|privasi|masuk|login|iklan|cari berita|lihat semua|lihat lainnya|berita terkait|selengkapnya|bagikan|ikuti kami/i;
 const EN = /\b(the|and|to|of|in|for|amid|with|is|are|killed|confirms|your|will|show)\b/i;
 function titles(h) {
   const out = [];
@@ -74,6 +74,14 @@ async function bingTrending() {
     ["newshome", "https://www.bing.com/news?cc=id&setmkt=id-ID&setlang=id"],
     ["newssearch", "https://www.bing.com/news/search?q=berita+hari+ini&setmkt=id-ID"],
     ["newstrending", "https://www.bing.com/news/search?q=trending+hari+ini&setmkt=id-ID"],
+    ["olahraga", "https://www.bing.com/news/search?q=olahraga+hari+ini&setmkt=id-ID"],
+    ["ekonomi", "https://www.bing.com/news/search?q=ekonomi+bisnis&setmkt=id-ID"],
+    ["teknologi", "https://www.bing.com/news/search?q=teknologi+terbaru&setmkt=id-ID"],
+    ["hiburan", "https://www.bing.com/news/search?q=hiburan+selebriti&setmkt=id-ID"],
+    ["kesehatan", "https://www.bing.com/news/search?q=kesehatan&setmkt=id-ID"],
+    ["otomotif", "https://www.bing.com/news/search?q=otomotif&setmkt=id-ID"],
+    ["nasional", "https://www.bing.com/news/search?q=politik+nasional&setmkt=id-ID"],
+    ["internasional", "https://www.bing.com/news/search?q=dunia+internasional&setmkt=id-ID"],
   ];
   let all = [];
   for (const [name, u] of urls) {
@@ -85,15 +93,16 @@ async function bingTrending() {
     } catch (e) { console.log("bingtrend gagal:", name, e.message); }
     await sleep(700);
   }
-  return uniq(all).slice(0, 40);
+  return uniq(all).slice(0, 80);
 }
 
+const TITLES = [];
 async function msn(keys) {
-  const extra = ["ramalan zodiak hari ini", "harga emas hari ini", "jadwal pertandingan hari ini", "berita terbaru hari ini", "gosip artis hari ini", "berita teknologi terbaru", "tips kesehatan"];
-  const qs = [...extra, ...keys.slice(0, 24)];
+  const extra = ["ramalan zodiak hari ini", "harga emas hari ini", "jadwal pertandingan hari ini", "berita terbaru hari ini", "gosip artis hari ini", "berita teknologi terbaru", "tips kesehatan", "berita olahraga terkini", "harga bbm dan sembako", "info cuaca hari ini", "berita ekonomi terbaru"];
+  const qs = [...extra, ...keys.slice(0, 40)];
   const found = new Map();
   for (const k of qs) {
-    if ([...found.values()].filter((l) => l.includes("ocid=")).length >= 30) break;
+    if ([...found.values()].filter((l) => l.includes("ocid=")).length >= 40) break;
     const q = encodeURIComponent(k);
     const q2 = encodeURIComponent(k + " msn");
     for (const [name, u] of [
@@ -105,6 +114,7 @@ async function msn(keys) {
         let h = await get(u, MUA);
         h = dec(h);
         try { h = decodeURIComponent(h.replace(/%(?![0-9a-fA-F]{2})/g, "%25")); } catch {}
+        TITLES.push(...titles(h));
         const ok = [...h.matchAll(MSNRE)].map((m) => (m[0].length > 220 ? m[0].split("?")[0] : m[0]));
         ok.forEach((l) => { const bs = l.split("?")[0]; if (!found.has(bs) || l.length > found.get(bs).length) found.set(bs, l); });
         console.log(`msn ${name} "${k.slice(0, 26)}": cocok=${new Set(ok.map((l) => l.split("?")[0])).size} total=${found.size}` + (ok[0] ? ` ekor=${ok[0].slice(-50)}` : ""));
@@ -118,18 +128,30 @@ async function msn(keys) {
 const bt = await bingTrending();
 const t = await trends();
 const w = await wiki();
-let keywords = uniq([...t, ...bt, ...w]);
+const today = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+const prev = new Set(old.date === today ? old.prev || [] : old.keywords || []);
+const isNew = (k) => !prev.has(k);
+const base = uniq([...t, ...bt, ...w.slice(0, 25)]);
+let m = await msn(base);
+const pool = uniq([...base, ...TITLES]);
+let keywords = pool.filter(isNew);
+const filler = [...w.slice(25).filter(isNew), ...pool.filter((x) => !isNew(x))];
+for (const k of filler) {
+  if (keywords.length >= 100) break;
+  if (!keywords.includes(k)) keywords.push(k);
+}
 if (keywords.length < 15) keywords = uniq([...keywords, ...(old.keywords || [])]);
-let m = await msn(keywords);
 if (!m.length) m = old.msn || [];
 
-console.log(`bingtrend=${bt.length} trends=${t.length} wiki=${w.length} keywords=${keywords.length} msn=${m.length}`);
+console.log(`bingtrend=${bt.length} trends=${t.length} wiki=${w.length} judulmsn=${TITLES.length} keywords=${keywords.length} msn=${m.length}`);
 if (!keywords.length && !m.length) {
   console.error("Semua sumber gagal");
   process.exit(1);
 }
 fs.writeFileSync("data.json", JSON.stringify({
   updated: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC",
-  keywords: keywords.slice(0, 120),
-  msn: m.slice(0, 40),
+  date: today,
+  keywords: keywords.slice(0, 150),
+  prev: [...prev].slice(0, 300),
+  msn: m.slice(0, 60),
 }, null, 1));
