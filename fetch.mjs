@@ -59,14 +59,15 @@ const MUA = {
 };
 const MSNRE = /https?:\/\/(?:www\.)?msn\.com\/id-id\/[^"'<>\s\\&]+?\/ar-[A-Za-z0-9]+(?:\?[^"'<>\s\\]*)?/g;
 
-const BAD = /bing|microsoft|cookie|privasi|masuk|login|iklan|cari berita|lihat semua|lihat lainnya|berita terkait|selengkapnya|bagikan|ikuti kami/i;
+const BAD = /bing|microsoft|cookie|privasi|masuk|login|iklan|cari berita|lihat semua|lihat lainnya|berita terkait|selengkapnya|bagikan|ikuti kami|berita dan informasi|terkini dan terbaru|berita terkini|silakan gunakan|tombol panah|detikcom|viva\.co\.id/i;
 const EN = /\b(the|and|to|of|in|for|amid|with|is|are|killed|confirms|your|will|show)\b/i;
+const ID = /\b(yang|di|dan|untuk|dengan|ini|itu|dari|ke|pada|akan|jadi|hari|jelang|usai|soal|tak|tidak|bakal|setelah|saat|oleh|atau|ada|bisa|cek|terbaru|harga|jadwal|berita|kasus|polisi|presiden|kata|buat|sudah|belum|lebih|semua|para|antara|karena|hingga|ramalan|tewas|resmi|naik|turun)\b/i;
 function titles(h) {
   const out = [];
   for (const re of [/class="title"[^>]*>([^<]{15,170})</g, /<h2[^>]*>\s*(?:<a[^>]*>)?\s*([^<]{15,170})</g, /\btitle="([^"]{20,170})"/g, /aria-label="([^"]{20,170})"/g]) {
     for (const m of h.matchAll(re)) out.push(dec(m[1]).replace(/\s+/g, " ").trim());
   }
-  return uniq(out).filter((t) => t.split(" ").length >= 4 && !BAD.test(t) && !EN.test(t) && !t.includes(" | ") && !/search suggestions|enter your search/i.test(t));
+  return uniq(out).filter((t) => t.split(" ").length >= 4 && !BAD.test(t) && !EN.test(t) && ID.test(t) && !t.includes(" | ") && !/search suggestions|enter your search/i.test(t));
 }
 
 async function bingTrending() {
@@ -125,15 +126,19 @@ async function msn(keys) {
   return [...found.values()].filter((l) => l.includes("ocid="));
 }
 
-const bt = await bingTrending();
-const t = await trends();
-const w = await wiki();
+const ADULT = /porno|xnxx|xvideos|bokep|\bsex|seks|telanjang|bugil|slot|togel|\btoto\b|judi|kasino|casino|poker|taruhan|betting|singapore pools|lotre|lottery/i;
+const clean = (s) => s.replace(/[\u200b-\u200d\ufeff]/g, "").trim();
+const okKw = (k) => k.length >= 3 && !/…|\.\.\./.test(k) && !ADULT.test(k) && !/^situs$/i.test(k);
+const fin = (a) => uniq(a.map(clean)).filter(okKw);
+const bt = fin(await bingTrending());
+const t = fin(await trends());
+const w = fin(await wiki());
 const today = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const prev = new Set(old.date === today ? old.prev || [] : old.keywords || []);
 const isNew = (k) => !prev.has(k);
 const base = uniq([...t, ...bt, ...w.slice(0, 25)]);
 let m = await msn(base);
-const pool = uniq([...base, ...TITLES]);
+const pool = fin([...base, ...TITLES]);
 let keywords = pool.filter(isNew);
 const filler = [...w.slice(25).filter(isNew), ...pool.filter((x) => !isNew(x))];
 for (const k of filler) {
