@@ -91,7 +91,7 @@ var S={run:false,win:null,tasks:[],i:0,next:0,done:{msn:0,bing:0},tot:{msn:0,bin
 
 function load(){var s={};try{s=JSON.parse(localStorage.getItem("rr")||"{}")}catch(e){}
 F.forEach(function(k){$(k).value=(s[k]!==undefined?s[k]:D[k])});
-try{var h=JSON.parse(localStorage.getItem("rr_h")||"null");if(h&&h.msn&&h.bing)H=h}catch(e){}}
+try{var h=JSON.parse(localStorage.getItem("rr_h")||"null");if(h&&h.msn&&h.bing){H={msn:h.msn.slice(-100),bing:h.bing.slice(-100)}}}catch(e){}}
 function save(){var s={};F.forEach(function(k){s[k]=$(k).value});try{localStorage.setItem("rr",JSON.stringify(s))}catch(e){}}
 function num(k){return Math.max(0,parseInt($(k).value,10)||0)}
 function rnd(a,b){if(b<a){var t=a;a=b;b=t}return a+Math.random()*(b-a)}
@@ -124,8 +124,9 @@ for(i=0;i<n&&all.length;i++)r.push(all[i%all.length]);
 return r}
 function vis(t){var d=new Date();V.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+" "+t.k+" "+(t.k==="bing"?t.q:t.u));if(V.length>60)V.shift();try{localStorage.setItem("rr_v",JSON.stringify(V))}catch(e){}$("vis").textContent=V.join("\n")}
 function done(){document.title="SELESAI ✔ Rewards Runner";$("done").style.display="block";try{if(navigator.vibrate)navigator.vibrate([300,150,300])}catch(e){}try{if(window.Notification&&Notification.permission==="granted")new Notification("SELESAI",{body:"Semua misi selesai"})}catch(e){}}
+function wib(u){var m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d) UTC$/.exec(u||"");if(!m)return u;var d=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4]+7,+m[5]));function p(n){return("0"+n).slice(-2)}return d.getUTCFullYear()+"-"+p(d.getUTCMonth()+1)+"-"+p(d.getUTCDate())+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes())+" WIB"}
 function hc(){$("hc").textContent=H.msn.length+" MSN, "+H.bing.length+" Bing"}
-function mark(k,v){var a=H[k],j=a.indexOf(v);if(j>=0)a.splice(j,1);a.push(v);var cap=k==="bing"?60:300;while(a.length>cap)a.shift();try{localStorage.setItem("rr_h",JSON.stringify(H))}catch(e){}hc()}
+function mark(k,v){var a=H[k],j=a.indexOf(v);if(j>=0)a.splice(j,1);a.push(v);while(a.length>100)a.shift();try{localStorage.setItem("rr_h",JSON.stringify(H))}catch(e){}hc()}
 function tick(){
 var nw=Date.now();
 if(S.run){if(S.last&&nw-S.last>4000){S.gap=Math.max(S.gap,Math.round((nw-S.last)/1000));lg("tertahan "+Math.round((nw-S.last)/1000)+"s")}S.last=nw}
@@ -182,7 +183,7 @@ F.forEach(function(k){$(k).addEventListener("input",function(){save();est()})});
 document.addEventListener("visibilitychange",function(){if(S.run)lg(document.hidden?"runner di belakang":"runner terlihat");if(!document.hidden&&S.run){wake();tick()}});
 load();est();paint();hc();$("vis").textContent=V.join("\n");
 if(location.hash==="#auto")setTimeout(function(){lg("mode otomatis");start()},2500);
-try{fetch("data.json?t="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d){DATA.keywords=d.keywords||[];var am=d.msn||[],fm=am.filter(function(u){return u.indexOf("ocid=")>0});DATA.msn=fm.length?fm:am;DATA.updated=d.updated||"";$("dinfo").textContent="Data otomatis: "+DATA.keywords.length+" keyword, "+DATA.msn.length+" artikel MSN (diperbarui "+DATA.updated+")"}}).catch(function(){})}catch(e){}
+try{fetch("data.json?t="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d){DATA.keywords=d.keywords||[];var am=d.msn||[],fm=am.filter(function(u){return u.indexOf("ocid=")>0});DATA.msn=fm.length?fm:am;DATA.updated=d.updated||"";$("dinfo").textContent="Data otomatis: "+DATA.keywords.length+" keyword, "+DATA.msn.length+" artikel MSN (diperbarui "+wib(DATA.updated)+")"}}).catch(function(){})}catch(e){}
 })();
 </script>
 </body>

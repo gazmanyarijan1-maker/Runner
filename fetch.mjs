@@ -154,7 +154,7 @@ if (!keywords.length && !m.length) {
   process.exit(1);
 }
 fs.writeFileSync("data.json", JSON.stringify({
-  updated: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC",
+  updated: new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16).replace("T", " ") + " WIB",
   date: today,
   keywords: keywords.slice(0, 150),
   prev: [...prev].slice(0, 300),
